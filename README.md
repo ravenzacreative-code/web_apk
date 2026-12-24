@@ -23,7 +23,7 @@ Gunakan Node.js 24 dan jalankan `npm.cmd start`. Buka http://127.0.0.1:4173. Int
 
 ## Promo
 
-Promo KarirTrack dan Promo DayWorkspace disimpan secara terpisah. Pilih beberapa JPG, PNG atau WebP sekaligus. Maksimal 10 MB per gambar dan 20 promo per aplikasi. Setiap gambar menjadi satu promo dengan judul, pesan dan jadwal opsional dalam WIB. Simpan pada bagian aplikasi tujuan. KarirTrack menerima daftar promo aktif. DayWorkspace menyediakan daftar dan satu pilihan bergilir tiap menit untuk klien lama.
+Gunakan tab Promo KarirTrack di DayWorkspace. APK lama dan Flutter membaca daftar promo aktif dari /api/karirtrack/config. Pilih beberapa JPG, PNG atau WebP sekaligus. Maksimal 10 MB per gambar dan 20 promo. Setiap gambar menjadi satu promo dengan judul, pesan dan jadwal opsional dalam WIB.
 
 File diunggah ke /api/upload menggunakan sesi admin. Pada konfigurasi sekarang penyimpanan utama adalah Supabase Storage bucket uploads dan cadangannya database Supabase. Hasil unggahan menunjukkan lokasi aktual. Gambar dapat diakses publik. Menghapus promo dari daftar tidak menghapus file fisik.
 

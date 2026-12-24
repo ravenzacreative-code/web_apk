@@ -119,7 +119,7 @@
     }catch(e){status.textContent=e.message+' Muat ulang daftar sebelum mencoba lagi.'}
     finally{busy=false;picker.disabled=reload.disabled=false}
   }
-  const sections=[['Rilis KarirTrack',form],['Promo KarirTrack',section.querySelector('#kt-promos')],['DayWorkspace',section.querySelector('#dw-form')],['Identitas & statistik',legacy]].filter(x=>x[1])
+  const sections=[['Rilis KarirTrack',form],['Promo KarirTrack',section.querySelector('#kt-promos')],['Identitas & statistik',legacy]].filter(x=>x[1])
   function switchTab(index){
     sections.forEach(([,panel],i)=>{
       panel.hidden=i!==index
@@ -128,7 +128,7 @@
     })
     if(sections[index][1]===legacy)window.loadKarirTrackAdmin?.()
     if(index===0&&!current)load()
-    if(index===1||index===2)originalLoad?.()
+    if(index===1)originalLoad?.()
   }
   sections.forEach(([name,panel],index)=>{
     const button=document.createElement('button')

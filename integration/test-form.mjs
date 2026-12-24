@@ -65,6 +65,8 @@ try{
  if(process.argv[2])await page.addScriptTag({path:process.argv[2]})
  else for(const file of ['promos','release-form'])await page.addScriptTag({path:'integration/'+file+'.js'})
  await page.evaluate(()=>window.loadDayWorkspace())
+ assert.deepEqual(await page.locator('.kt-tabs button').allTextContents(),['Rilis KarirTrack','Promo KarirTrack','Identitas & statistik'])
+ assert.equal(await page.locator('#dw-form').count(),0)
  await page.locator('#kt-asset').selectOption({index:1})
  const trial=page.locator('.kt-trial')
  assert.equal(await trial.getAttribute('href'),preview.browser_download_url)
