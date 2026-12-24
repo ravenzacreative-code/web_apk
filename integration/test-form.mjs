@@ -1,0 +1,56 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({channel:'msedge'})
+try {
+  const page = await browser.newPage()
+  page.setDefaultTimeout(3500)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e))
+  await page.setContent('<section id="section-dayworkspace"></section>')
+  await page.evaluate(()=>{
+    window.getAdminToken=()=> 'mock'
+    window.getApiEndpoint=path=>path
+    window.versions={version_code:23,version_name:'1.5.10',download_url:'https://example.org/old.apk'}
+    window.writes=[]
+    window.fetch=async(url,init)=>{
+      if(url!=='/api/admin/karirtrack'||init.headers.Authorization!=='Bearer mock')throw Error('Invalid request')
+      if(init.method==='PUT'){
+        const payload=JSON.parse(init.body)
+        writes.push(payload)
+        window.versions=payload.apk
+      }
+      return Response.json({success:true,config:{apk:versions}})
+    }
+  })
+  await page.addScriptTag({path:process.argv[2]||'integration/release-form.js'})
+  const form=page.locator('#dw-karirtrack')
+  const reload=form.locator('[type=button]')
+  const publish=form.locator('[type=submit]')
+  const output=form.locator('output')
+  await reload.click(); await form.locator("fieldset:enabled").waitFor()
+  assert.match(await output.innerText(),/minimal kode 25/)
+  await form.locator('[name=url]').fill('http://example.org/new.apk')
+  await form.locator('[name=version]').fill('1.5.11')
+  await form.locator('[name=code]').fill('25')
+  await publish.click(); await form.locator("fieldset:enabled").waitFor()
+  assert.match(await output.innerText(),/HTTPS/)
+  await reload.click(); await form.locator("fieldset:enabled").waitFor()
+  await form.locator('[name=url]').fill('https://example.org/new.apk')
+  await page.evaluate(()=>window.versions.version_code=24)
+  await publish.click(); await form.locator("fieldset:enabled").waitFor()
+  assert.match(await output.innerText(),/berubah/)
+  await reload.click(); await form.locator("fieldset:enabled").waitFor()
+  page.once('dialog',d=>d.dismiss())
+  await publish.click(); await form.locator("fieldset:enabled").waitFor()
+  assert.equal(await page.evaluate(()=>writes.length),0)
+  page.once('dialog',d=>d.accept())
+  await publish.click(); await form.locator("fieldset:enabled").waitFor()
+  assert.match(await output.innerText(),/tersimpan/)
+  const writes=await page.evaluate(()=>window.writes)
+  assert.equal(writes.length,1)
+  assert.deepEqual(Object.keys(writes[0]),['apk'])
+  assert.equal(writes[0].apk.force_apk_install,true)
+  assert.equal(writes[0].apk.version_code,25)
+  assert.deepEqual(errors,[])
+  console.log('DayWorkspace release form OK')
+} finally { await browser.close() }

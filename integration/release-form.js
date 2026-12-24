@@ -1,0 +1,94 @@
+﻿// KarirTrack release form for DayWorkspace Mobile inside the Kitakerja admin.
+;(() => {
+  const section = document.querySelector('#section-dayworkspace')
+  if (!section || document.querySelector('#dw-karirtrack')) return
+  const form = document.createElement('form')
+  form.id = 'dw-karirtrack'
+  form.innerHTML = `
+    <fieldset style="display:grid;gap:14px;margin-top:24px;border:1px solid #dce4ed;border-radius:18px;padding:20px;background:white;color:#192e46">
+      <h3>Rilis APK KarirTrack</h3>
+      <p>Perubahan ini berlaku untuk situs unduhan dan aplikasi KarirTrack. Rilis DayWorkspace tetap terpisah.</p>
+      <button class="btn btn-outline" type="button">Periksa versi aktif</button>
+      <output aria-live="polite">Periksa versi aktif sebelum menerbitkan.</output>
+      <label>Link langsung APK baru<input class="form-input" type="url" name="url" required maxlength="1500" placeholder="https://…/KarirTrack.apk"></label>
+      <label>Nama versi<input class="form-input" name="version" required maxlength="40" placeholder="1.5.11"></label>
+      <label>Kode versi dari APK<input class="form-input" name="code" type="number" required min="25" max="2100000000"></label>
+      <label>Catatan pembaruan<textarea class="form-textarea" name="notes" maxlength="1000" rows="3"></textarea></label>
+      <label><input type="checkbox" name="important"> Tandai sebagai pembaruan penting</label>
+      <button class="btn btn-primary" type="submit" disabled>Terbitkan APK KarirTrack</button>
+    </fieldset>`
+  section.append(form)
+  const field = name => form.elements.namedItem(name)
+  const status = form.querySelector('output')
+  const publish = form.querySelector('[type=submit]')
+  const group = form.querySelector('fieldset')
+  let current
+  async function request(apk) {
+    const token = getAdminToken()
+    if (!token) throw Error('Masuk kembali ke panel admin.')
+    const response = await fetch(getApiEndpoint('/api/admin/karirtrack'), {
+      method: apk ? 'PUT' : 'GET', cache:'no-store',
+      headers: {Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body: apk ? JSON.stringify({apk}) : undefined
+    })
+    if (!response.ok) throw Error('Periksa sesi admin dan koneksi, lalu cek versi aktif.')
+    const data = await response.json()
+    if (!data.success || !Number.isSafeInteger(Number(data.config?.apk?.version_code))) {
+      throw Error('Periksa kembali konfigurasi rilis di Kitakerja.')
+    }
+    return data.config.apk
+  }
+  function show(apk) {
+    current = apk
+    field('code').min = Math.max(24, Number(apk.version_code)) + 1
+    status.textContent = 'Konfigurasi aktif v'+apk.version_name+' (kode '+apk.version_code+'). Gunakan minimal kode '+field('code').min+'.'
+    publish.disabled = false
+  }
+  async function run(save) {
+    if (group.disabled) return
+    group.disabled = true
+    status.textContent = 'Memeriksa rilis…'
+    try {
+      const latest = await request()
+      if (!save) return show(latest)
+      if (!current || JSON.stringify(current) !== JSON.stringify(latest)) {
+        show(latest)
+        throw Error('Rilis sudah berubah. Periksa versi aktif dan cek ulang isian.')
+      }
+      const url = new URL(field('url').value.trim())
+      if (url.protocol !== 'https:' || url.username || url.password ||
+          !/\.apk$/i.test(url.pathname) || url.href === latest.download_url) {
+        throw Error('Gunakan link HTTPS langsung ke file .apk baru dengan nama unik.')
+      }
+      const version = field('version').value.trim()
+      const code = Number(field('code').value)
+      if (!/^\d+\.\d+\.\d+$/.test(version) || !Number.isSafeInteger(code) || code < Number(field('code').min) || code>2100000000) {
+        throw Error('Gunakan versi seperti 1.5.11 dan kode yang lebih tinggi.')
+      }
+      if (!confirm('Terbitkan KarirTrack v'+version+' (kode '+code+') dari '+url.hostname+' untuk semua pengguna?')) {
+        show(latest)
+        return
+      }
+      const result = await request({
+        version_name:version,version_code:code,download_url:url.href,
+        force_apk_install:true,force_update:field('important').checked,
+        ota_url:latest.ota_url || '',ota_version:version+'-'+code,
+        release_notes:field('notes').value.trim()
+      })
+      if (Number(result.version_code)!==code || result.version_name!==version ||
+          !result.force_apk_install || result.download_url!==url.href) {
+        throw Error('Hasil simpan berbeda. Cek rilis di Kitakerja sebelum melanjutkan.')
+      }
+      form.reset()
+      show(result)
+      status.textContent = 'Rilis tersimpan. '+status.textContent
+    } catch (error) {
+      status.textContent = error.message
+      publish.disabled = true
+    } finally {
+      group.disabled = false
+    }
+  }
+  form.querySelector('[type=button]').onclick = () => run(false)
+  form.onsubmit = event => { event.preventDefault(); run(true) }
+})()

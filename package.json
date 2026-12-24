@@ -1,0 +1,6 @@
+{
+  "name":"profile-karirtrack",
+  "private":true,
+  "type":"module",
+  "scripts":{"test":"node --test test.mjs","start":"node dev.mjs"}
+}

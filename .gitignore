@@ -1,0 +1,8 @@
+node_modules/
+*.tmp
+*.apk
+.wrangler/
+.dev.vars*
+.env*
+capture.cjs
+preview*.png
