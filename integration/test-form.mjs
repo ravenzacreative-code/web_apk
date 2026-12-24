@@ -20,7 +20,26 @@ assert.equal(await checkRelease(ctx,{apk:current}),400)
 assert.equal(await checkRelease(ctx,{release:next}),403)
 assert.equal(await checkRelease(ctx,{promos:[]}),undefined)
 const auth=()=>{}
-registerCandidates({get:(path,guard)=>assert.equal(guard,auth)},auth)
+let handler
+registerCandidates({get:(path,guard,fn)=>{assert.equal(guard,auth);handler=fn}},auth)
+const savedFetch=globalThis.fetch
+const context={header(){},json:(data,status=200)=>({data,status})}
+try{
+  let response
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(options.redirect,'manual')
+    assert.equal(url,'https://api.github.com/repos/ravenzacreative-code/apk/releases?per_page=30')
+    return response
+  }
+  response=Response.json([])
+  assert.deepEqual(await handler(context),{data:{items:[]},status:200})
+  response=Response.json([row])
+  assert.deepEqual((await handler(context)).data.items,items)
+  response=Response.redirect('https://example.org/',302)
+  assert.equal((await handler(context)).status,503)
+  response=new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}})
+  assert.match((await handler(context)).data.error,/kuota/)
+}finally{globalThis.fetch=savedFetch}
 const browser=await chromium.launch({channel:'msedge'})
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}})
