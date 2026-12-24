@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-export function patchPortal(dir){
+export function patchPortal(dir,allowWrite=false){
   const files=new Map()
   function update(path,change){
     const file=join(dir,path)
@@ -61,6 +61,11 @@ export function patchPortal(dir){
     `)
     return s.slice(0,start)+body+tail
   })
-  files.set(join(dir,'src/lib/candidates.mjs'),readFileSync(new URL('candidates.mjs',import.meta.url)))
+  const candidates=join(dir,'src/lib/candidates.mjs')
+  const code=readFileSync(new URL('candidates.mjs',import.meta.url),'utf8')
+  let previous
+  try{previous=readFileSync(candidates,'utf8')}catch(e){if(e.code!=='ENOENT')throw e}
+  if(previous!==code)files.set(candidates,code)
+  if(files.size&&!allowWrite)throw Error('Tinjau perubahan '+[...files.keys()].join(', ')+' sebelum --replace-reviewed')
   for(const [path,content] of files)writeFileSync(path,content)
 }

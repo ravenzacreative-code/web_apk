@@ -17,4 +17,5 @@ function save(path,text){
 if(!readFileSync(file,'utf8').includes('window.loadDayWorkspace')||!readFileSync(backend,'utf8').includes('registerDayWorkspace'))throw Error('Modul DayWorkspace tidak ditemukan')
 save(file,code)
 save(backend,config)
-if(portal)patchPortal(dir); console.log('Modul siap:',file)
+if(portal)patchPortal(dir,process.argv.includes('--replace-reviewed'))
+console.log('Modul siap:',file)
