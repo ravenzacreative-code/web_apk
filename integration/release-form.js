@@ -13,10 +13,14 @@
       <label>Unggah APK atau tempel link di bawah<input type="file" name="binary" accept=".apk" class="form-input"></label>
       <button class="btn btn-outline" type="button" id="dw-upload">Unggah file ke Kitakerja</button>
       <label>Link langsung APK baru<input class="form-input" type="url" name="url" required maxlength="1500" placeholder="https://…/KarirTrack.apk"></label>
-      <label>Nama versi<input class="form-input" name="version" required maxlength="40" placeholder="1.5.11"></label>
-      <label>Kode versi dari APK<input class="form-input" name="code" type="number" required min="25" max="2100000000"></label>
-      <label>Catatan pembaruan<textarea class="form-textarea" name="notes" maxlength="1000" rows="3"></textarea></label>
+      <label><input type="checkbox" name="linkOnly"> Ganti link saja, pertahankan versi dan pengaturan notifikasi</label>
+      <div id="dw-release-details" style="display:grid;gap:12px">
+      <label>Nama versi<input class="form-input" name="version" required maxlength="24" placeholder="Contoh 2, 2.1 atau 2.1.0"></label>
+      <label>Kode versi dari APK<input class="form-input" name="code" type="number" required min="1" max="2100000000"></label>
+      <small>Salin versionCode dari APK. Notifikasi Android memerlukan kode lebih tinggi dari versi di HP. Mengganti link saja tidak memicu notifikasi baru.</small>
+      <label>Catatan pembaruan<textarea class="form-textarea" name="notes" maxlength="500" rows="3"></textarea></label>
       <label><input type="checkbox" name="important"> Tandai sebagai pembaruan penting</label>
+      </div>
       <button class="btn btn-primary" type="submit" disabled>Terbitkan APK KarirTrack</button>
     </fieldset>`
   section.prepend(form)
@@ -25,6 +29,14 @@
   const publish = form.querySelector('[type=submit]')
   const group = form.querySelector('fieldset')
   let current
+  function mode(){
+    const only=field('linkOnly').checked
+    const details=form.querySelector('#dw-release-details')
+    details.style.display=only?'none':'grid'
+    for(const el of details.querySelectorAll('input,textarea'))el.disabled=only
+    publish.textContent=only?'Simpan link APK':'Terbitkan APK KarirTrack'
+  }
+  field('linkOnly').onchange=mode
   async function request(apk) {
     const token = getAdminToken()
     if (!token) throw Error('Masuk kembali ke panel admin.')
@@ -42,8 +54,9 @@
   }
   function show(apk) {
     current = apk
-    field('code').min = Math.max(24, Number(apk.version_code)) + 1
-    status.textContent = 'Konfigurasi aktif v'+apk.version_name+' (kode '+apk.version_code+'). Gunakan minimal kode '+field('code').min+'.'
+    const next=Math.max(24,Number(apk.version_code))+1
+    field('code').placeholder='Saran untuk build baru: '+next
+    status.textContent = 'Konfigurasi aktif v'+apk.version_name+' (kode '+apk.version_code+'). Untuk pembaruan gunakan minimal kode '+next+'.'
     publish.disabled = false
   }
   async function run(save) {
@@ -62,28 +75,31 @@
           !/\.apk$/i.test(url.pathname) || url.href === latest.download_url) {
         throw Error('Gunakan link HTTPS langsung ke file .apk baru dengan nama unik.')
       }
-      const version = field('version').value.trim()
-      const code = Number(field('code').value)
-      if (!/^\d+\.\d+\.\d+$/.test(version) || !Number.isSafeInteger(code) || code < Number(field('code').min) || code>2100000000) {
-        throw Error('Gunakan versi seperti 1.5.11 dan kode yang lebih tinggi.')
+      const only=field('linkOnly').checked
+      const version = only?latest.version_name:field('version').value.trim()
+      const code = Number(only?latest.version_code:field('code').value)
+      if (!version || !Number.isSafeInteger(code) || code < 1 || code>2100000000) {
+        throw Error('Isi nama versi dan kode bilangan bulat positif sesuai APK.')
       }
-      if (!confirm('Terbitkan KarirTrack v'+version+' (kode '+code+') dari '+url.hostname+' untuk semua pengguna?')) {
+      const warning=code<=Math.max(24,Number(latest.version_code))?'Kode sama atau lebih rendah. Notifikasi baru tidak dijamin dan APK yang lebih lama bisa gagal dipasang. ':''
+      if (!confirm(only?'Ganti link ke '+url.hostname+' tanpa mengumumkan versi baru?':warning+'Terbitkan KarirTrack v'+version+' (kode '+code+') dari '+url.hostname+' untuk semua pengguna?')) {
         show(latest)
         return
       }
-      const result = await request({
+      const result = await request(only?{...latest,download_url:url.href}:{
         version_name:version,version_code:code,download_url:url.href,
         force_apk_install:true,force_update:field('important').checked,
         ota_url:latest.ota_url || '',ota_version:version+'-'+code,
         release_notes:field('notes').value.trim()
       })
       if (Number(result.version_code)!==code || result.version_name!==version ||
-          !result.force_apk_install || result.download_url!==url.href) {
+          (!only && !result.force_apk_install) || result.download_url!==url.href) {
         throw Error('Hasil simpan berbeda. Cek rilis di Kitakerja sebelum melanjutkan.')
       }
       form.reset()
+      mode()
       show(result)
-      status.textContent = 'Rilis tersimpan. '+status.textContent
+      status.textContent = (only?'Link tersimpan tanpa mengubah versi. ':'Rilis tersimpan. ')+status.textContent
     } catch (error) {
       status.textContent = error.message
       publish.disabled = true

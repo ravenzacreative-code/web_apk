@@ -26,9 +26,19 @@ Formulir Rilis APK KarirTrack dipasang di modul admin DayWorkspace Mobile untuk 
 5. Login di [DayWorkspace](https://kitakerja.biz.id/admin#dayworkspace). Di bagian Rilis APK KarirTrack pilih Periksa versi aktif. Unggah APK atau tempel link langsung, isi nama versi, kode, dan catatan, lalu pilih Terbitkan APK KarirTrack. Formulir menerbitkan pembaruan APK native. Situs unduhan mengalihkan /admin ke DayWorkspace.
 6. Cek versi pada halaman unduhan dan uji unduh di ponsel. Uji banner di versi lebih lama saat online, lalu cek bahwa banner hilang setelah pembaruan. Layanan latar belakang bergantung pada pengaturan Android dan izin notifikasi. Tidak ada layanan push instan yang ditambahkan.
 
-## Memasang panel DayWorkspace
+## Panel DayWorkspace
 
-1. Dari repo ini jalankan `node integration/install.mjs` untuk memperbarui berkas ../dayworkspace/kitakerja/dayworkspace-admin.js. Langkah ini sudah dilakukan di workspace lokal. Uji dengan `node integration/test-form.mjs ../dayworkspace/kitakerja/dayworkspace-admin.js` setelah memasang Playwright Core. Pengujian memakai server simulasi.
-2. Jika Kitakerja sudah memuat DayWorkspace Mobile, perbarui public/js/dayworkspace-admin.js dari modul tersebut dan naikkan versi query script di public/admin.html. Jika belum, dari direktori dayworkspace jalankan `node kitakerja/install.mjs PATH_REPO_KITAKERJA` pada checkout Kitakerja yang kompatibel. Tinjau diff sebelum deploy Kitakerja. Installer ini juga memasang modul promosi DayWorkspace.
-3. Login di admin Kitakerja, buka DayWorkspace Mobile dan pilih Periksa versi aktif di Rilis APK KarirTrack. Isi link HTTPS langsung berakhiran .apk, versi sesuai manifest, kode yang lebih tinggi dan catatan. Pilih Terbitkan APK KarirTrack. Tombol ini menyimpan rilis langsung melalui API Kitakerja. Gunakan tombol Unggah file ke Kitakerja di formulir yang sama untuk APK lokal.
-4. Cek informasi di /api/release dan uji pembaruan dari HP. Hindari penyuntingan serentak karena pemeriksaan versi sebelum simpan tidak mengunci server.
+Di [admin Kitakerja](https://kitakerja.biz.id/admin#dayworkspace) pilih Rilis APK KarirTrack. Ganti link saja mempertahankan nama versi, kode dan mode pembaruan. Untuk rilis baru, masukkan nama versi sampai 24 karakter dan kode positif sesuai manifest. Kode yang sama atau lebih rendah memunculkan konfirmasi. Notifikasi Android memerlukan kode lebih tinggi dari versi efektif di perangkat dan kode yang pernah diberitahukan.
+
+Promo KarirTrack dan Promo DayWorkspace disimpan secara terpisah. Pilih beberapa JPG, PNG atau WebP sekaligus. Maksimal 10 MB per gambar dan 20 promo per aplikasi. Setiap gambar menjadi satu promo dengan judul, pesan dan jadwal opsional dalam WIB. Simpan pada bagian aplikasi tujuan. KarirTrack menerima daftar promo aktif. DayWorkspace menyediakan daftar dan satu pilihan bergilir tiap menit untuk klien lama.
+
+File diunggah ke /api/upload menggunakan sesi admin. Pada konfigurasi sekarang penyimpanan utama adalah Supabase Storage bucket uploads dan cadangannya database Supabase. Hasil unggahan menunjukkan lokasi aktual. Gambar dapat diakses publik. Menghapus promo dari daftar tidak menghapus file fisik.
+
+## Pemeliharaan integrasi
+
+Sumber formulir dan modul backend ada di integration/. Jalankan node integration/test-config.mjs, node integration/test-form.mjs dan node integration/test-promos.mjs. Uji browser menggunakan API simulasi. Untuk memasang pada modul DayWorkspace yang sudah ada, tinjau perbedaan dahulu. Perintah berikut mengganti dayworkspace-admin.js dan dayworkspace.mjs di lokasi tujuan.
+
+    node integration/install.mjs ../dayworkspace/kitakerja --replace-reviewed
+    node integration/install.mjs C:/xampp/htdocs/job_portal --replace-reviewed
+
+Saat skrip admin berubah, perbarui juga versi query di installer. Uji versi pratinjau lalu deploy Worker web-pencaker dari portal Kitakerja. Perubahan panel tidak memerlukan deploy ulang karirtrack-web-apk.
