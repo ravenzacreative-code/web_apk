@@ -27,7 +27,7 @@ export function patchPortal(dir,allowWrite=false){
       s=range(s,'Kelola banner promosi (dengan tanggal mulai','</p>','Atur nama dan logo aplikasi. Perubahan ikon launcher memerlukan build baru.')
       s=s.replace('Simpan &amp; Tayangkan','Simpan identitas')
     }
-    return s.replace(/js\/admin.js\?v=[\w-]+/,'js/admin.js?v=kt29').replace(/dayworkspace-admin.js\?v=[\w-]+/,'dayworkspace-admin.js?v=kt30')
+    return s.replace(/js\/admin.js\?v=[\w-]+/,'js/admin.js?v=kt29').replace(/dayworkspace-admin.js\?v=[\w-]+/,'dayworkspace-admin.js?v=kt31')
   })
   update('public/js/admin.js',s=>{
     if(!s.includes('if (nextApkSnap !=='))return s

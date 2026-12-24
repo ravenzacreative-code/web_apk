@@ -21,6 +21,12 @@ Gunakan Node.js 24 dan jalankan `npm.cmd start`. Buka http://127.0.0.1:4173. Int
 4. Sesudah pengujian, konfirmasi Release. Kode harus lebih tinggi. Situs membaca [konfigurasi](https://kitakerja.biz.id/api/karirtrack/config) dan [tombol unduh](https://kitakerja.biz.id/api/karirtrack/download) mengikuti file aktif. Periksa /api/release di situs dan unduh pada ponsel. Pemeriksaan berkala di Android memerlukan koneksi dan izin notifikasi.
 5. APK lama 1.5.9 kode 24 memakai sertifikat debug dan berbeda dari metadata OTA 1.5.10 kode 23. Uji ekspor dan impor JSON sebelum menghapus aplikasi lama karena sertifikat berubah. Lihat [Android signing](https://developer.android.com/studio/publish/app-signing).
 
+### Sinkronisasi GitHub
+
+Workflow KarirTrack release catalog di repo apk menulis releases.json pada branch karirtrack-catalog setelah perubahan rilis atau build Flutter yang berhasil. Panel menyimpan hasil pembacaan hingga satu menit. Jika aset ditambahkan setelah publikasi dan belum muncul, jalankan workflow tersebut dari GitHub Actions. Lindungi akses tulis ke repo dan branch katalog.
+
+Saat Release, Worker membaca ulang katalog dan mencocokkan metadata GitHub. Jika kuota API habis, Worker mengunduh APK produksi untuk mencocokkan SHA-256 dengan katalog. Verifikasi yang gagal membatalkan publikasi.
+
 ## Promo
 
 Gunakan tab Promo KarirTrack di DayWorkspace. APK lama dan Flutter membaca daftar promo aktif dari /api/karirtrack/config. Pilih beberapa JPG, PNG atau WebP sekaligus. Maksimal 10 MB per gambar dan 20 promo. Setiap gambar menjadi satu promo dengan judul, pesan dan jadwal opsional dalam WIB.

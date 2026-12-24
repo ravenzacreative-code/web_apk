@@ -56,7 +56,7 @@
     const token=getAdminToken()
     if(!token)throw Error('Silakan masuk kembali.')
     const response=await fetch(getApiEndpoint('/api/admin/karirtrack'+path),{
-      method:body?'PUT':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),
+      method:body?'PUT':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(body?75000:20000),
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:body?JSON.stringify(body):undefined
     })
@@ -96,7 +96,7 @@
       active((await request('')).config.apk)
       items=(await request('/candidates')).items
       for(const a of items)picker.add(new Option('v'+a.version+' · Kode '+a.code+(a.url===current.download_url?' · Aktif':''),a.url))
-      status.textContent=items.length?'Pilih build yang ingin diuji.':'Belum ada pasangan APK dari GitHub Releases. Versi publik tetap aktif.'
+      status.textContent=items.length?'Pilih build yang ingin diuji.':'Belum ada APK di katalog GitHub. Setelah sinkronisasi, tunggu satu menit lalu pilih Ambil dari GitHub.'
     }catch(e){status.textContent=e.message}
     finally{busy=false;reload.disabled=picker.disabled=false}
   }
@@ -111,6 +111,7 @@
     if(busy||publish.disabled||!selected)return
     if(!confirm('Release KarirTrack '+selected.version+' (kode '+selected.code+') ke website dan semua pengguna?'))return
     busy=true;publish.disabled=picker.disabled=reload.disabled=true
+    status.textContent='Memverifikasi APK di GitHub. Tunggu hingga proses selesai…'
     try{
       const result=await request('',{release:{url:selected.url,sha:selected.sha,previous:current.version_code,previousUrl:current.download_url,notes:q('#kt-notes').value,important:q('#kt-important').checked}})
       if(result.config.apk.download_url!==selected.url)throw Error('Periksa kembali versi aktif.')

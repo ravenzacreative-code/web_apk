@@ -23,23 +23,44 @@ const auth=()=>{}
 let handler
 registerCandidates({get:(path,guard,fn)=>{assert.equal(guard,auth);handler=fn}},auth)
 const savedFetch=globalThis.fetch
+const clock=Date.now
+const originalDigest=crypto.DigestStream
 const context={header(){},json:(data,status=200)=>({data,status})}
 try{
-  let response
+  let response,now=12345678900
+  Date.now=()=>now
   globalThis.fetch=async(url,options)=>{
     assert.equal(options.redirect,'manual')
-    assert.equal(url,'https://api.github.com/repos/ravenzacreative-code/apk/releases?per_page=30')
+    assert.equal(url.split('?')[0],'https://raw.githubusercontent.com/ravenzacreative-code/apk/karirtrack-catalog/releases.json')
     return response
   }
   response=Response.json([])
   assert.deepEqual(await handler(context),{data:{items:[]},status:200})
   response=Response.json([row])
+  assert.deepEqual((await handler(context)).data.items,[])
+  now+=60000
   assert.deepEqual((await handler(context)).data.items,items)
+  now+=60000
   response=Response.redirect('https://example.org/',302)
   assert.equal((await handler(context)).status,503)
-  response=new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}})
-  assert.match((await handler(context)).data.error,/kuota/)
-}finally{globalThis.fetch=savedFetch}
+  const request={...context,req:{header:()=>undefined,url:'https://kitakerja.biz.id/api/admin/karirtrack'}}
+  let bytes=0xaa
+  crypto.DigestStream=class extends WritableStream {
+    constructor(){super();this.digest=Promise.resolve(new Uint8Array(32).fill(bytes))}
+  }
+  globalThis.fetch=async url=>{
+    if(url.includes('releases.json?v=verify-'))return Response.json([row])
+    if(url.startsWith('https://api.github.com/'))return new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}})
+    if(url===build.browser_download_url)return Response.redirect('https://release-assets.githubusercontent.com/test',302)
+    assert.equal(url,'https://release-assets.githubusercontent.com/test')
+    return new Response('fixture')
+  }
+  const body={release:next}
+  assert.equal(await checkRelease(request,body,async()=>({apk:current})),undefined)
+  assert.equal(body.apk.download_url,next.url)
+  bytes=0xbb
+  assert.equal((await checkRelease(request,{release:next},async()=>({apk:current}))).status,503)
+}finally{globalThis.fetch=savedFetch;Date.now=clock;if(originalDigest)crypto.DigestStream=originalDigest;else delete crypto.DigestStream}
 const browser=await chromium.launch({channel:'msedge'})
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}})
