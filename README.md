@@ -9,9 +9,9 @@ Gunakan Node.js 24 dan jalankan `npm.cmd start`. Buka http://127.0.0.1:4173. Int
 ## Publikasi
 
 - Repo [web_apk](https://github.com/ravenzacreative-code/web_apk), branch main.
-- Cloudflare Worker `karirtrack-web-apk` melayani [domain utama](https://karirtrack.kitakerja.biz.id/) dan [alamat Workers](https://karirtrack-web-apk.ravenzacreative.workers.dev/). Konfigurasi domain dan aset ada di wrangler.jsonc.
+- Cloudflare Worker `karirtrack-web-apk` melayani [domain utama](https://karirtrack.kitakerja.biz.id/). Alamat workers.dev dan URL pratinjau dinonaktifkan. Konfigurasi domain dan aset ada di wrangler.jsonc.
 - Jalankan `npm.cmd test`, kemudian `git push origin main` dan `npx.cmd wrangler@4.175.0 deploy` dari akar repo dengan akun Cloudflare yang punya akses ke Worker. Deployment ini memakai Wrangler secara langsung. Push Git sendiri belum menjalankan deploy otomatis.
-- Uji /, /admin/ dan /api/release pada kedua alamat. Jika Cloudflare menampilkan 403, gunakan [Security Events](https://developers.cloudflare.com/waf/analytics/security-events/) di zona kitakerja.biz.id untuk memeriksa Ray ID dan hostname. Periksa aturan yang cocok sebelum mengubah pengaturan.
+- Uji /, /admin/ dan /api/release pada domain utama. Jika Cloudflare menampilkan 403, gunakan [Security Events](https://developers.cloudflare.com/waf/analytics/security-events/) di zona kitakerja.biz.id untuk memeriksa Ray ID dan hostname. Periksa aturan yang cocok sebelum mengubah pengaturan.
 
 ## Satu sumber rilis
 
