@@ -8,11 +8,19 @@
     <fieldset style="display:grid;gap:14px;margin-top:24px;border:1px solid #dce4ed;border-radius:18px;padding:20px;background:white;color:#192e46">
       <h3>Rilis APK KarirTrack</h3>
       <p>Perubahan ini berlaku untuk situs unduhan dan aplikasi KarirTrack. Rilis DayWorkspace tetap terpisah.</p>
-      <button class="btn btn-outline" type="button">Periksa versi aktif</button>
+      <div class="dw-actions">
+        <button class="btn btn-primary" type="button" id="dw-github">Ambil APK dari GitHub</button>
+        <button class="btn btn-outline" type="button" id="dw-check-release">Periksa versi aktif</button>
+      </div>
+      <small>Sumber <a target="_blank" rel="noopener noreferrer" href="https://github.com/ravenzacreative-code/apk/releases">ravenzacreative-code/apk</a>. Pilih rilis stabil, periksa versi, lalu terbitkan. File tetap di GitHub.</small>
+      <label id="dw-github-list" hidden>Pilih APK dari GitHub<select class="form-input" name="asset" style="width:100%;max-width:100%"></select></label>
+      <a id="dw-test-release" hidden target="_blank" rel="noopener noreferrer">Unduh untuk diuji di HP</a>
       <output aria-live="polite">Periksa versi aktif sebelum menerbitkan.</output>
-      <label>Unggah APK atau tempel link di bawah<input type="file" name="binary" accept=".apk" class="form-input"></label>
+      <details><summary>Alternatif unggah file dari perangkat</summary>
+      <label>Pilih file APK<input type="file" name="binary" accept=".apk" class="form-input"></label>
       <button class="btn btn-outline" type="button" id="dw-upload">Unggah file ke Kitakerja</button>
-      <label>Link langsung APK baru<input class="form-input" type="url" name="url" required maxlength="1500" placeholder="https://…/KarirTrack.apk"></label>
+      </details>
+      <label>Link APK (terisi otomatis dari GitHub)<input class="form-input" type="url" name="url" required maxlength="1500" placeholder="https://…/KarirTrack.apk"></label>
       <label><input type="checkbox" name="linkOnly"> Ganti link saja, pertahankan versi dan pengaturan notifikasi</label>
       <div id="dw-release-details" style="display:grid;gap:12px">
       <label>Nama versi<input class="form-input" name="version" required maxlength="24" placeholder="Contoh 2, 2.1 atau 2.1.0"></label>
@@ -29,6 +37,72 @@
   const publish = form.querySelector('[type=submit]')
   const group = form.querySelector('fieldset')
   let current
+  const repo='ravenzacreative-code/apk'
+  const choices=form.querySelector('#dw-github-list')
+  const testLink=form.querySelector('#dw-test-release')
+  const picker=field('asset')
+  let assets=[]
+  function clearChoice(){
+    picker.value=''
+    testLink.hidden=true
+    testLink.removeAttribute('href')
+  }
+  function choose(){
+    const selected=assets.find(item=>item.url===picker.value)
+    if(!selected)return
+    field('binary').value=''
+    field('url').value=selected.url
+    field('version').value=selected.version
+    field('code').value=selected.code
+    field('notes').value=selected.notes
+    field('linkOnly').checked=false
+    mode()
+    testLink.href=selected.url
+    testLink.hidden=false
+    status.textContent=selected.url===current.download_url?'APK ini sudah aktif. Pilih rilis lain.':
+      selected.code?'APK dipilih. Periksa versi dan catatan sebelum menerbitkan.':'Kode versi tidak tercantum di nama file. Isi sesuai manifest APK.'
+  }
+  picker.onchange=choose
+  field('url').oninput=clearChoice
+  form.querySelector('#dw-github').onclick=async()=>{
+    group.disabled=true
+    status.textContent='Memeriksa GitHub Releases…'
+    choices.hidden=true
+    clearChoice()
+    try{
+      show(await request())
+      // Public GitHub API only. Never forward the Kitakerja admin session.
+      const res=await fetch('https://api.github.com/repos/'+repo+'/releases?per_page=100',{
+        credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)
+      })
+      if(!res.ok)throw Error(res.status===403||res.status===429?'Batas akses GitHub tercapai. Coba lagi nanti.':'GitHub Releases belum bisa diakses.')
+      const releases=await res.json()
+      assets=[]
+      for(const r of releases){
+        if(r.draft||r.prerelease||!r.published_at)continue
+        for(const a of r.assets||[]){
+          if(a.state!=='uploaded'||!a.size||!/[.]apk$/i.test(a.name)||/debug|unsigned/i.test(a.name))continue
+          const url=new URL(a.browser_download_url)
+          if(url.origin!=='https://github.com'||url.username||url.password||
+            !url.pathname.startsWith('/'+repo+'/releases/download/')||!/[.]apk$/i.test(url.pathname))continue
+          const match=a.name.match(/^KarirTrack-v?([0-9.]+)-vc(\d+)[.]apk$/i)
+          const version=match?.[1]||r.tag_name.replace(/^v(?=\d)/i,'')
+          assets.push({url:url.href,name:a.name,version,code:match?.[2]||'',notes:(r.body||'').trim().slice(0,500),date:Date.parse(r.published_at)})
+        }
+      }
+      assets.sort((a,b)=>b.date-a.date)
+      if(!assets.length){
+        status.textContent='Belum ada APK rilis stabil di GitHub. Push kode saja belum menghasilkan APK. Versi aktif tetap v'+current.version_name+'.'
+        return
+      }
+      picker.replaceChildren(new Option('Pilih file APK…','',true,true))
+      picker.options[0].disabled=true
+      for(const a of assets)picker.add(new Option(a.name+(a.url===current.download_url?' · aktif':''),a.url))
+      choices.hidden=false
+      status.textContent=assets.length+' APK ditemukan. Versi aktif v'+current.version_name+' (kode '+current.version_code+'). Pilih file untuk mengisi formulir.'
+    }catch(error){status.textContent=error.message}
+    finally{group.disabled=false}
+  }
   function mode(){
     const only=field('linkOnly').checked
     const details=form.querySelector('#dw-release-details')
@@ -97,6 +171,8 @@
         throw Error('Hasil simpan berbeda. Cek rilis di Kitakerja sebelum melanjutkan.')
       }
       form.reset()
+      clearChoice()
+      choices.hidden=true
       mode()
       show(result)
       status.textContent = (only?'Link tersimpan tanpa mengubah versi. ':'Rilis tersimpan. ')+status.textContent
@@ -107,7 +183,7 @@
       group.disabled = false
     }
   }
-  form.querySelector('[type=button]').onclick = () => run(false)
+  form.querySelector('#dw-check-release').onclick = () => run(false)
   form.querySelector('#dw-upload').onclick = async () => {
     const file=field('binary').files[0]
     if(!file || !/\.apk$/i.test(file.name)) {
@@ -115,6 +191,7 @@
       return
     }
     group.disabled=true
+    clearChoice()
     field('url').value=''
     try {
       const token=getAdminToken()

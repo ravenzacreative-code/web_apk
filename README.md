@@ -42,3 +42,9 @@ Sumber formulir dan modul backend ada di integration/. Jalankan node integration
     node integration/install.mjs C:/xampp/htdocs/job_portal --replace-reviewed
 
 Saat skrip admin berubah, perbarui juga versi query di installer. Uji versi pratinjau lalu deploy Worker web-pencaker dari portal Kitakerja. Perubahan panel tidak memerlukan deploy ulang karirtrack-web-apk.
+
+## Mengambil APK langsung dari GitHub
+
+Di DayWorkspace pilih Ambil APK dari GitHub, lalu pilih satu file dari rilis stabil repo publik ravenzacreative-code/apk. Panel mengambil daftar 100 rilis terbaru melalui GitHub API tanpa mengirim token Kitakerja. Draf, prarilis, dan nama file debug atau unsigned diabaikan. Nama KarirTrack-1.5.13-vc27.apk mengisi versi 1.5.13 dan kode 27. Untuk format lain, periksa versi dan isi kode dari manifest sebelum menyimpan.
+
+Klik Unduh untuk diuji di HP bila perlu. Periksa catatan dan klik Terbitkan APK KarirTrack. Link versi spesifik tersimpan di konfigurasi Kitakerja. APK tetap di GitHub. Pertahankan repo dan file rilis dalam keadaan publik selama URL masih aktif. Merilis file ke GitHub saja tidak mengganti versi yang diterima pengguna.

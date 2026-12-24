@@ -19,7 +19,7 @@ save(backend,config)
 if(portal){
   const html=resolve(dir,'public/admin.html')
   const source=readFileSync(html,'utf8')
-  const next=source.replace(/dayworkspace-admin\.js\?v=[\w-]+/,'dayworkspace-admin.js?v=20261224promo2')
+  const next=source.replace(/dayworkspace-admin\.js\?v=[\w-]+/,'dayworkspace-admin.js?v=20261224github')
   if(next!==source)writeFileSync(html,next)
 }
 console.log('Modul siap:',file)
