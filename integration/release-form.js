@@ -10,6 +10,8 @@
       <p>Perubahan ini berlaku untuk situs unduhan dan aplikasi KarirTrack. Rilis DayWorkspace tetap terpisah.</p>
       <button class="btn btn-outline" type="button">Periksa versi aktif</button>
       <output aria-live="polite">Periksa versi aktif sebelum menerbitkan.</output>
+      <label>Unggah APK atau tempel link di bawah<input type="file" name="binary" accept=".apk" class="form-input"></label>
+      <button class="btn btn-outline" type="button" id="dw-upload">Unggah file ke Kitakerja</button>
       <label>Link langsung APK baru<input class="form-input" type="url" name="url" required maxlength="1500" placeholder="https://…/KarirTrack.apk"></label>
       <label>Nama versi<input class="form-input" name="version" required maxlength="40" placeholder="1.5.11"></label>
       <label>Kode versi dari APK<input class="form-input" name="code" type="number" required min="25" max="2100000000"></label>
@@ -17,7 +19,7 @@
       <label><input type="checkbox" name="important"> Tandai sebagai pembaruan penting</label>
       <button class="btn btn-primary" type="submit" disabled>Terbitkan APK KarirTrack</button>
     </fieldset>`
-  section.append(form)
+  section.prepend(form)
   const field = name => form.elements.namedItem(name)
   const status = form.querySelector('output')
   const publish = form.querySelector('[type=submit]')
@@ -90,5 +92,40 @@
     }
   }
   form.querySelector('[type=button]').onclick = () => run(false)
+  form.querySelector('#dw-upload').onclick = async () => {
+    const file=field('binary').files[0]
+    if(!file || !/\.apk$/i.test(file.name)) {
+      status.textContent='Pilih file .apk terlebih dahulu.'
+      return
+    }
+    group.disabled=true
+    field('url').value=''
+    try {
+      const token=getAdminToken()
+      if(!token)throw Error('Masuk kembali ke Kitakerja.')
+      const body=new FormData()
+      body.append('file',file)
+      status.textContent='Mengunggah APK…'
+      const response=await fetch(getApiEndpoint('/api/admin/karirtrack/upload-apk'),{
+        method:'POST',headers:{Authorization:'Bearer '+token},body
+      })
+      const result=await response.json()
+      if(!response.ok || !result.success || !result.full_url)throw Error('Unggah gagal. Periksa file dan sesi admin.')
+      field('url').value=result.full_url
+      status.textContent='File diunggah. Periksa versi aktif dan isi versi APK sebelum menerbitkan.'
+    }catch(error){status.textContent=error.message}
+    finally{group.disabled=false}
+  }
   form.onsubmit = event => { event.preventDefault(); run(true) }
+  const app=document.querySelector('#admin-dashboard-app')
+  if(app){
+    const openTab=()=>{
+      if(location.hash==='#dayworkspace' && app.style.display==='flex' && getAdminToken()){
+        document.querySelector('a[href="#dayworkspace"]')?.click()
+      }
+    }
+    new MutationObserver(openTab).observe(app,{attributes:true,attributeFilter:['style']})
+    window.addEventListener('hashchange',openTab)
+    document.addEventListener('DOMContentLoaded',openTab)
+  }
 })()

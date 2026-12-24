@@ -41,7 +41,6 @@ let busy=false
 async function sync(){
   if(busy)return
   busy=true
-  const input=$('#code')
   try {
     const res=await fetch('/api/release',{cache:'no-store'})
     if(!res.ok)throw Error()
@@ -50,25 +49,11 @@ async function sync(){
     const when=r.updated?new Date(r.updated).toLocaleDateString('id-ID',{dateStyle:'long'}):''
     $('#info').textContent=[file?'APK v'+file.version:'APK Android',r.mode+' v'+r.version,when].filter(Boolean).join(' · ')
     $('#notes').textContent=r.notes
-    if(input){
-      $('#info').textContent=r.mode+' v'+r.version+' · Kode '+r.code+' · '+when
-      const mismatch=file&&(file.code!==r.code||file.version!==r.version)
-      $('#notes').textContent=[file?'APK yang diperiksa saat ini v'+file.version+' (kode '+file.code+').':'Manifest APK baru belum diverifikasi.',mismatch?'Versi file dan konfigurasi berbeda. Cek kode sebelum merilis.':'',r.notes].filter(Boolean).join('\n')
-      if(!input.value && file) input.value=file.code
-      input.oninput=()=>{
-        $('#check').textContent=!input.value||!input.validity.valid?'Masukkan kode versi positif.':
-          +input.value>r.code?'Alert tidak muncul. Kode server lebih rendah.':
-          +input.value===r.code?'Kode sama. Banner juga bergantung pada nama versi dan tag OTA.':
-          'Kode server lebih tinggi. Mode pembaruan saat sinkronisasi adalah '+r.mode+'.'
-      }
-      input.oninput()
-    }
   }catch{
     $('#info').textContent='Info versi belum tersedia. Coba lagi nanti.'
     $('#notes').textContent=''
-    if(input){input.oninput=null;$('#check').textContent=''}
   }finally{busy=false}
 }
-if($('#refresh')) $('#refresh').onclick=sync
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
-sync()
+sync()
+

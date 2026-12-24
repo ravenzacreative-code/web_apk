@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {onRequestGet} from './functions/api/release.js'
+import {isAdmin,adminUrl} from './worker.mjs'
 export const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
   if(path==='/api/release'){
@@ -8,7 +9,8 @@ export const server=createServer(async(req,res)=>{
     res.writeHead(data.status, Object.fromEntries(data.headers))
     return res.end(await data.text())
   }
-  const file=path==='/'?'/index.html':/^\/admin\/?$/.test(path)?'/admin/index.html':path
+  if(isAdmin(path))return res.writeHead(302,{Location:adminUrl}).end()
+  const file=path==='/'?'/index.html':path
   const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png',ttf:'font/ttf'}[file.split('.').pop()]
   if(mime && /^\/[\w./-]+$/.test(file)){
     try{

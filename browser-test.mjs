@@ -22,11 +22,13 @@ for(const width of [1440,820,390,320]){
  await page.click('#theme')
  await page.click('#theme')
 }
-await page.goto('http://127.0.0.1:4174/admin/')
-await page.getByText(/Alert tidak muncul/).waitFor()
 data.apk.version_code=25
+data.apk.version_name='1.5.11'
 data.apk.force_apk_install=true
-await page.click('#refresh')
-await page.getByText(/sinkronisasi adalah APK/).waitFor()
+data.apk.download_url='https://example.org/new.apk'
+await page.reload()
+await page.getByText(/APK v1.5.11/).waitFor()
+const redirect=await page.request.get('http://127.0.0.1:4174/admin/',{maxRedirects:0})
+assert.equal(redirect.headers().location,'https://kitakerja.biz.id/admin#dayworkspace')
 assert.deepEqual(errors,[])
 }finally{await browser.close();server.close()}

@@ -25,6 +25,11 @@ test('Worker serves release requests, rejects writes and passes assets through',
   assert.deepEqual(await (await call('GET')).json(),release(apk))
   assert.equal((await call('HEAD')).body,null)
   assert.equal((await call('POST')).status,405)
-  const staticPage=await worker.fetch(new Request('https://karirtrack.kitakerja.biz.id/admin/'),{ASSETS:{fetch:()=>new Response('admin')}})
-  assert.equal(await staticPage.text(),'admin')
+  for(const path of ['/admin','/admin/','/admin/index.html']){
+    const redirect=await worker.fetch(new Request('https://karirtrack.kitakerja.biz.id'+path))
+    assert.equal(redirect.status,302)
+    assert.equal(redirect.headers.get('location'),'https://kitakerja.biz.id/admin#dayworkspace')
+  }
+  const staticPage=await worker.fetch(new Request('https://karirtrack.kitakerja.biz.id/'),{ASSETS:{fetch:()=>new Response('public')}})
+  assert.equal(await staticPage.text(),'public')
 })
