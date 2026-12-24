@@ -1,103 +1,69 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({channel:'msedge'})
-try {
-  const page = await browser.newPage()
-  page.setDefaultTimeout(3500)
-  const errors=[]
-  page.on('pageerror',e=>errors.push(e))
-  await page.setContent('<section id="section-dayworkspace"></section>')
-  await page.evaluate(()=>{
-    window.getAdminToken=()=> 'mock'
-    window.getApiEndpoint=path=>path
-    window.versions={version_code:23,version_name:'1.5.10',download_url:'https://example.org/old.apk'}
-    window.writes=[]
-    window.releases=[]
-    window.fetch=async(url,init)=>{
-      if(url==='https://api.github.com/repos/ravenzacreative-code/apk/releases?per_page=100'){
-        if(init.headers||init.credentials!=='omit')throw Error('Unexpected GitHub credentials')
-        return Response.json(releases)
-      }
-      if(init.headers.Authorization!=='Bearer mock')throw Error('Invalid request')
-      if(url==='/api/admin/karirtrack/upload-apk' && init.method==='POST' && init.body.get('file').name==='new.apk'){
-        return Response.json({success:true,full_url:'https://example.org/new.apk'})
-      }
-      if(url!=='/api/admin/karirtrack')throw Error('Invalid request')
-      if(init.method==='PUT'){
-        const payload=JSON.parse(init.body)
-        writes.push(payload)
-        window.versions=payload.apk
-      }
-      return Response.json({success:true,config:{apk:versions}})
-    }
-  })
-  await page.addScriptTag({path:process.argv[2]||'integration/release-form.js'})
-  const form=page.locator('#dw-karirtrack')
-  const reload=form.locator('#dw-check-release')
-  const publish=form.locator('[type=submit]')
-  const output=form.locator('output')
-  await reload.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.match(await output.innerText(),/minimal kode 25/)
-  await form.locator('[name=url]').fill('http://example.org/new.apk')
-  await form.locator('[name=version]').fill('2')
-  await form.locator('[name=code]').fill('25')
-  await publish.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.match(await output.innerText(),/HTTPS/)
-  await reload.click(); await form.locator("fieldset:enabled").waitFor()
-  await form.locator('details summary').click()
-  await form.locator('[name=binary]').setInputFiles({name:'new.apk',mimeType:'application/octet-stream',buffer:Buffer.from('mock')})
-  await form.locator('#dw-upload').click()
-  await form.locator('fieldset:enabled').waitFor()
-  assert.equal(await form.locator('[name=url]').inputValue(),'https://example.org/new.apk')
-  await page.evaluate(()=>window.versions.version_code=24)
-  await publish.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.match(await output.innerText(),/berubah/)
-  await reload.click(); await form.locator("fieldset:enabled").waitFor()
-  page.once('dialog',d=>d.dismiss())
-  await publish.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.equal(await page.evaluate(()=>writes.length),0)
-  page.once('dialog',d=>d.accept())
-  await publish.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.match(await output.innerText(),/tersimpan/)
-  const writes=await page.evaluate(()=>window.writes)
-  assert.equal(writes.length,1)
-  assert.deepEqual(Object.keys(writes[0]),['apk'])
-  assert.equal(writes[0].apk.force_apk_install,true)
-  assert.equal(writes[0].apk.version_code,25)
-  assert.equal(writes[0].apk.version_name,'2')
-  await form.locator('[name=linkOnly]').check()
-  await form.locator('[name=url]').fill('https://example.org/mirror.apk')
-  page.once('dialog',d=>d.accept())
-  await publish.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.deepEqual(await page.evaluate(()=>window.writes[1].apk),{...writes[0].apk,download_url:'https://example.org/mirror.apk'})
-  await form.locator('[name=version]').fill('1.2')
-  await form.locator('[name=code]').fill('22')
-  await form.locator('[name=url]').fill('https://example.org/v12.apk')
-  page.once('dialog',d=>{assert.match(d.message(),/lebih rendah/);d.accept()})
-  await publish.click(); await form.locator("fieldset:enabled").waitFor()
-  assert.equal(await page.evaluate(()=>window.writes[2].apk.version_code),22)
-  const github=form.locator('#dw-github')
-  await github.click()
-  await form.locator('fieldset:enabled').waitFor()
-  assert.match(await output.innerText(),/Belum ada APK/)
-  await page.evaluate(()=>{
-    const name='KarirTrack-1.5.13-vc27.apk'
-    const asset={name,state:'uploaded',size:123,browser_download_url:'https://github.com/ravenzacreative-code/apk/releases/download/v1.5.13/'+name}
-    const release={published_at:'2026-12-24',tag_name:'v1.5.13',body:'Perbaikan',assets:[asset]}
-    releases.push({...release,draft:true},{...release,prerelease:true},
-      {...release,assets:[{...asset,name:'app-debug.apk'},{...asset,browser_download_url:'https://example.org/file.apk'}]},release)
-  })
-  await github.click()
-  await form.locator('fieldset:enabled').waitFor()
-  assert.equal(await form.locator('option').count(),2)
-  await form.locator('select').selectOption({index:1})
-  assert.equal(await form.locator('[name=version]').inputValue(),'1.5.13')
-  assert.equal(await form.locator('[name=code]').inputValue(),'27')
-  assert.equal(await form.locator('[name=notes]').inputValue(),'Perbaikan')
-  assert.equal(await page.evaluate(()=>writes.length),3)
-  page.once('dialog',d=>d.accept())
-  await publish.click(); await form.locator('fieldset:enabled').waitFor()
-  assert.equal(await page.evaluate(()=>writes[3].apk.download_url), 'https://github.com/ravenzacreative-code/apk/releases/download/v1.5.13/KarirTrack-1.5.13-vc27.apk')
-  assert.deepEqual(errors,[])
-  console.log('DayWorkspace release form OK')
-} finally { await browser.close() }
+import {catalog,publication,checkRelease,registerCandidates} from './candidates.mjs'
+const repo='https://github.com/ravenzacreative-code/apk/releases/download/v2.0.0-rc.1/'
+const asset=name=>({name,state:'uploaded',size:123,digest:'sha256:'+'a'.repeat(64),browser_download_url:repo+name})
+const build=asset('KarirTrack-2.0.0-vc29.apk')
+const preview=asset('KarirTrack-Coba-2.0.0-vc29.apk')
+const row={tag_name:'v2.0.0-rc.1',prerelease:true,published_at:'2026-12-24',assets:[preview,build],body:'Versi Flutter'}
+const items=catalog([row,{...row,draft:true},{...row,assets:[{...build,browser_download_url:'https://example.org/x.apk'}]}])
+assert.equal(items.length,1)
+const current={version_name:'1.5.10',version_code:23,download_url:'https://example.org/old.apk'}
+const next={url:build.browser_download_url,sha:build.digest,previous:23,previousUrl:current.download_url}
+assert.equal(publication(next,current,items).version_code,29)
+for(const change of [{previous:22},{sha:'bad'},{url:preview.browser_download_url},{url:'http://invalid.test'}]){
+ assert.throws(()=>publication({...next,...change},current,items))
+}
+assert.throws(()=>publication({...next,previous:29},{...current,version_code:29},items))
+const ctx={json:(_,code)=>code,req:{header:()=> 'https://wrong.invalid',url:'https://kitakerja.biz.id/admin'}}
+assert.equal(await checkRelease(ctx,{apk:current}),400)
+assert.equal(await checkRelease(ctx,{release:next}),403)
+assert.equal(await checkRelease(ctx,{promos:[]}),undefined)
+const auth=()=>{}
+registerCandidates({get:(path,guard)=>assert.equal(guard,auth)},auth)
+const browser=await chromium.launch({channel:'msedge'})
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}})
+ const errors=[]
+ page.on('pageerror',err=>errors.push(err))
+ page.setDefaultTimeout(4500)
+ await page.setContent('<section id="section-dayworkspace"></section><section id="section-karirtrack-app"></section>')
+ await page.evaluate(({items,current})=>{
+   window.writes=[]
+   window.getApiEndpoint=p=>p
+   window.getAdminToken=()=> 'mock'
+   window.loadKarirTrackAdmin=()=>{}
+   window.fetch=async(p,init)=>{
+     if(init.headers.Authorization!=='Bearer mock')throw Error('Missing auth')
+     if(p.endsWith('/candidates'))return Response.json({items})
+     if(init.method==='PUT'){
+       writes.push(JSON.parse(init.body))
+       return Response.json({success:true,config:{apk:{version_name:'2.0.0',version_code:29,download_url:items[0].url,force_apk_install:true}}})
+     }
+     return Response.json({success:true,config:{promos:[],apk:current}})
+   }
+ },{items,current})
+ if(process.argv[2])await page.addScriptTag({path:process.argv[2]})
+ else for(const file of ['promos','release-form'])await page.addScriptTag({path:'integration/'+file+'.js'})
+ await page.evaluate(()=>window.loadDayWorkspace())
+ await page.locator('#kt-asset').selectOption({index:1})
+ const trial=page.locator('.kt-trial')
+ assert.equal(await trial.getAttribute('href'),preview.browser_download_url)
+ await trial.evaluate(a=>a.addEventListener('click',e=>e.preventDefault()))
+ await trial.click()
+ assert.equal(await page.evaluate(()=>writes.length),0)
+ const publish=page.locator('#kt-publish')
+ page.once('dialog',d=>d.dismiss())
+ await publish.click()
+ assert.equal(await page.evaluate(()=>writes.length),0)
+ page.once('dialog',d=>d.accept())
+ await publish.click()
+ await page.getByText(/Release berhasil/).waitFor()
+ assert.equal(await page.evaluate(()=>writes[0].release.url),build.browser_download_url)
+ assert.equal(await page.evaluate(()=>writes.length),1)
+ await page.getByText('Promo KarirTrack',{exact:true}).first().click()
+ assert(await page.locator('#kt-promos').isVisible())
+ assert(!await page.locator('#dw-karirtrack').isVisible())
+ assert.deepEqual(errors,[])
+ console.log('Coba read-only, cancel, Release gate, version checks, admin tabs OK')
+}finally{await browser.close()}

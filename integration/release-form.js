@@ -1,221 +1,149 @@
-﻿// KarirTrack release form for DayWorkspace Mobile inside the Kitakerja admin.
-;(() => {
-  const section = document.querySelector('#section-dayworkspace')
-  if (!section || document.querySelector('#dw-karirtrack')) return
-  const form = document.createElement('form')
-  form.id = 'dw-karirtrack'
-  form.innerHTML = `
-    <fieldset style="display:grid;gap:14px;margin-top:24px;border:1px solid #dce4ed;border-radius:18px;padding:20px;background:white;color:#192e46">
-      <h3>Rilis APK KarirTrack</h3>
-      <p>Perubahan ini berlaku untuk situs unduhan dan aplikasi KarirTrack. Rilis DayWorkspace tetap terpisah.</p>
-      <div class="dw-actions">
-        <button class="btn btn-primary" type="button" id="dw-github">Ambil APK dari GitHub</button>
-        <button class="btn btn-outline" type="button" id="dw-check-release">Periksa versi aktif</button>
+﻿;(() => {
+  const section=document.querySelector('#section-dayworkspace')
+  if(!section||section.querySelector('#dw-karirtrack'))return
+  const shell=document.createElement('div')
+  shell.id='kt-manager'
+  shell.innerHTML=`
+    <style>
+      #kt-manager{font-family:inherit;max-width:1100px;margin:auto;color:#142944}
+      #kt-manager *{box-sizing:border-box}
+      #kt-manager [hidden]{display:none!important}
+      #kt-manager .kt-tabs{display:flex;flex-wrap:wrap;gap:6px;background:#eaf0f8;border-radius:16px;padding:6px;margin:12px 0}
+      #kt-manager button,#kt-manager .kt-trial{font:inherit;font-size:14px;font-weight:650;cursor:pointer;border:0;border-radius:11px;background:transparent;color:#345;min-height:44px;padding:10px 15px;text-align:center;text-decoration:none}
+      #kt-manager button[aria-pressed=true]{background:white;color:#075ce6;box-shadow:0 1px 6px #14294417}
+      #kt-manager button:disabled{opacity:.46;cursor:default}
+      #kt-manager .kt-head{background:#122848;border-radius:18px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:white}
+      #kt-manager .kt-head small{display:block;color:#bed3f4;margin-bottom:8px}
+      #kt-manager .kt-head strong{font-size:23px;font-weight:700}
+      #kt-manager #dw-github{background:white;color:#075ce6}
+      #kt-manager .kt-body{background:white;padding:22px;border:1px solid #dbe4f1;border-radius:18px;margin:14px 0;display:grid;gap:16px}
+      #kt-manager .kt-body select{border:1px solid #cfdced;border-radius:12px;width:100%;padding:12px;margin-top:6px;background:white;color:#142944}
+      #kt-manager .kt-buttons{display:flex;gap:10px;flex-wrap:wrap}
+      #kt-manager .kt-buttons>*{flex:1}
+      #kt-manager .kt-trial{background:#e7efff;color:#114cac}
+      #kt-manager .kt-trial[aria-disabled=true]{opacity:.5;pointer-events:none}
+      #kt-manager #kt-publish{background:#075ce6;color:white}
+      #kt-manager output{overflow-wrap:anywhere}
+      #kt-manager .kt-help{font-size:13px;line-height:1.6;color:#4d637d}
+      #kt-manager #section-karirtrack-app .panel-header{flex-wrap:wrap}
+      #kt-manager .btn-primary{background:#075ce6;color:white}
+    </style>
+    <nav aria-label="Pengaturan aplikasi" class="kt-tabs"></nav>
+    <form id="dw-karirtrack">
+      <div class="kt-head"><div><small>KarirTrack • Versi yang diumumkan</small><strong id="kt-current">Memeriksa…</strong></div>
+      <button type="button" id="dw-github">Ambil dari GitHub</button></div>
+      <div class="kt-body">
+        <label>Build dari GitHub<select id="kt-asset"><option value="">Pilih versi untuk diuji</option></select></label>
+        <p class="kt-help" id="kt-file"></p>
+        <label>Catatan pembaruan<textarea id="kt-notes" rows="3" maxlength="500" placeholder="Apa yang baru di versi ini?"></textarea></label>
+        <label><input type="checkbox" id="kt-important"> Tandai pembaruan penting</label>
+        <div class="kt-buttons">
+          <a class="kt-trial" aria-disabled="true" rel="noopener noreferrer" target="_blank">Coba</a>
+          <button id="kt-publish" type="submit" disabled>Release</button>
+        </div>
+        <div class="kt-help"><b>Coba</b> mengunduh APK uji di perangkat ini tanpa mengubah versi publik. <b>Release</b> memperbarui link web dan mengumumkan versi baru ke aplikasi saat sinkronisasi. Pemasangan memerlukan persetujuan pengguna.</div>
+        <output aria-live="polite"></output>
       </div>
-      <small>Sumber <a target="_blank" rel="noopener noreferrer" href="https://github.com/ravenzacreative-code/apk/releases">ravenzacreative-code/apk</a>. Pilih rilis stabil, periksa versi, lalu terbitkan. File tetap di GitHub.</small>
-      <label id="dw-github-list" hidden>Pilih APK dari GitHub<select class="form-input" name="asset" style="width:100%;max-width:100%"></select></label>
-      <a id="dw-test-release" hidden target="_blank" rel="noopener noreferrer">Unduh untuk diuji di HP</a>
-      <output aria-live="polite">Periksa versi aktif sebelum menerbitkan.</output>
-      <details><summary>Alternatif unggah file dari perangkat</summary>
-      <label>Pilih file APK<input type="file" name="binary" accept=".apk" class="form-input"></label>
-      <button class="btn btn-outline" type="button" id="dw-upload">Unggah file ke Kitakerja</button>
-      </details>
-      <label>Link APK (terisi otomatis dari GitHub)<input class="form-input" type="url" name="url" required maxlength="1500" placeholder="https://…/KarirTrack.apk"></label>
-      <label><input type="checkbox" name="linkOnly"> Ganti link saja, pertahankan versi dan pengaturan notifikasi</label>
-      <div id="dw-release-details" style="display:grid;gap:12px">
-      <label>Nama versi<input class="form-input" name="version" required maxlength="24" placeholder="Contoh 2, 2.1 atau 2.1.0"></label>
-      <label>Kode versi dari APK<input class="form-input" name="code" type="number" required min="1" max="2100000000"></label>
-      <small>Salin versionCode dari APK. Notifikasi Android memerlukan kode lebih tinggi dari versi di HP. Mengganti link saja tidak memicu notifikasi baru.</small>
-      <label>Catatan pembaruan<textarea class="form-textarea" name="notes" maxlength="500" rows="3"></textarea></label>
-      <label><input type="checkbox" name="important"> Tandai sebagai pembaruan penting</label>
-      </div>
-      <button class="btn btn-primary" type="submit" disabled>Terbitkan APK KarirTrack</button>
-    </fieldset>`
-  section.prepend(form)
-  const field = name => form.elements.namedItem(name)
-  const status = form.querySelector('output')
-  const publish = form.querySelector('[type=submit]')
-  const group = form.querySelector('fieldset')
-  let current
-  const repo='ravenzacreative-code/apk'
-  const choices=form.querySelector('#dw-github-list')
-  const testLink=form.querySelector('#dw-test-release')
-  const picker=field('asset')
-  let assets=[]
-  function clearChoice(){
-    picker.value=''
-    testLink.hidden=true
-    testLink.removeAttribute('href')
+    </form>`
+  section.prepend(shell)
+  const form=shell.querySelector('form'),q=s=>form.querySelector(s)
+  const picker=q('select'),publish=q('#kt-publish'),trial=q('.kt-trial'),status=q('output'),reload=q('#dw-github')
+  const tabs=shell.querySelector('nav')
+  const originalLoad=window.loadDayWorkspace
+  const legacy=document.getElementById('section-karirtrack-app')
+  let current,items=[],selected,busy=false
+  async function request(path,body){
+    const token=getAdminToken()
+    if(!token)throw Error('Silakan masuk kembali.')
+    const response=await fetch(getApiEndpoint('/api/admin/karirtrack'+path),{
+      method:body?'PUT':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined
+    })
+    const data=await response.json()
+    if(!response.ok||data.success===false)throw Error(data.error||'Sesi berakhir atau server tidak tersedia.')
+    return data
+  }
+  function active(apk){
+    current=apk
+    q('#kt-current').textContent='v'+apk.version_name+'  ·  Kode '+apk.version_code+(apk.force_apk_install?'  ·  APK':'  ·  OTA')
   }
   function choose(){
-    const selected=assets.find(item=>item.url===picker.value)
+    selected=items.find(item=>item.url===picker.value)
+    trial.removeAttribute('href')
+    trial.setAttribute('aria-disabled','true')
+    publish.disabled=true
+    q('#kt-file').textContent=''
+    q('#kt-notes').value=selected?.notes||''
+    q('#kt-important').checked=false
     if(!selected)return
-    field('binary').value=''
-    field('url').value=selected.url
-    field('version').value=selected.version
-    field('code').value=selected.code
-    field('notes').value=selected.notes
-    field('linkOnly').checked=false
-    mode()
-    testLink.href=selected.url
-    testLink.hidden=false
-    status.textContent=selected.url===current.download_url?'APK ini sudah aktif. Pilih rilis lain.':
-      selected.code?'APK dipilih. Periksa versi dan catatan sebelum menerbitkan.':'Kode versi tidak tercantum di nama file. Isi sesuai manifest APK.'
+    q('#kt-file').textContent=selected.name+' · Kode '+selected.code
+    if(selected.trial){
+      trial.href=selected.trial
+      trial.setAttribute('aria-disabled','false')
+    }
+    publish.disabled=busy||selected.code<=Math.max(24,current.version_code)||selected.url===current.download_url
+    status.textContent=publish.disabled?'Versi sudah aktif atau kode belum lebih tinggi.':selected.trial?'Uji di perangkat sebelum merilis.':'Belum tersedia APK Coba terpisah.'
   }
-  picker.onchange=choose
-  field('url').oninput=clearChoice
-  form.querySelector('#dw-github').onclick=async()=>{
-    group.disabled=true
-    status.textContent='Memeriksa GitHub Releases…'
-    choices.hidden=true
-    clearChoice()
+  async function load(){
+    if(busy)return
+    busy=true;reload.disabled=picker.disabled=true
+    picker.replaceChildren(new Option('Pilih versi untuk diuji',''))
+    items=[]
+    choose()
+    status.textContent='Memeriksa rilis…'
     try{
-      show(await request())
-      // Public GitHub API only. Never forward the Kitakerja admin session.
-      const res=await fetch('https://api.github.com/repos/'+repo+'/releases?per_page=100',{
-        credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)
-      })
-      if(!res.ok)throw Error(res.status===403||res.status===429?'Batas akses GitHub tercapai. Coba lagi nanti.':'GitHub Releases belum bisa diakses.')
-      const releases=await res.json()
-      assets=[]
-      for(const r of releases){
-        if(r.draft||r.prerelease||!r.published_at)continue
-        for(const a of r.assets||[]){
-          if(a.state!=='uploaded'||!a.size||!/[.]apk$/i.test(a.name)||/debug|unsigned/i.test(a.name))continue
-          const url=new URL(a.browser_download_url)
-          if(url.origin!=='https://github.com'||url.username||url.password||
-            !url.pathname.startsWith('/'+repo+'/releases/download/')||!/[.]apk$/i.test(url.pathname))continue
-          const match=a.name.match(/^KarirTrack-v?([0-9.]+)-vc(\d+)[.]apk$/i)
-          const version=match?.[1]||r.tag_name.replace(/^v(?=\d)/i,'')
-          assets.push({url:url.href,name:a.name,version,code:match?.[2]||'',notes:(r.body||'').trim().slice(0,500),date:Date.parse(r.published_at)})
-        }
-      }
-      assets.sort((a,b)=>b.date-a.date)
-      if(!assets.length){
-        status.textContent='Belum ada APK rilis stabil di GitHub. Push kode saja belum menghasilkan APK. Versi aktif tetap v'+current.version_name+'.'
-        return
-      }
-      picker.replaceChildren(new Option('Pilih file APK…','',true,true))
-      picker.options[0].disabled=true
-      for(const a of assets)picker.add(new Option(a.name+(a.url===current.download_url?' · aktif':''),a.url))
-      choices.hidden=false
-      status.textContent=assets.length+' APK ditemukan. Versi aktif v'+current.version_name+' (kode '+current.version_code+'). Pilih file untuk mengisi formulir.'
-    }catch(error){status.textContent=error.message}
-    finally{group.disabled=false}
+      active((await request('')).config.apk)
+      items=(await request('/candidates')).items
+      for(const a of items)picker.add(new Option('v'+a.version+' · Kode '+a.code+(a.url===current.download_url?' · Aktif':''),a.url))
+      status.textContent=items.length?'Pilih build yang ingin diuji.':'Belum ada pasangan APK dari GitHub Releases. Versi publik tetap aktif.'
+    }catch(e){status.textContent=e.message}
+    finally{busy=false;reload.disabled=picker.disabled=false}
   }
-  function mode(){
-    const only=field('linkOnly').checked
-    const details=form.querySelector('#dw-release-details')
-    details.style.display=only?'none':'grid'
-    for(const el of details.querySelectorAll('input,textarea'))el.disabled=only
-    publish.textContent=only?'Simpan link APK':'Terbitkan APK KarirTrack'
+  reload.onclick=load
+  picker.onchange=choose
+  trial.onclick=event=>{
+    if(!selected?.trial||busy){event.preventDefault();return}
+    status.textContent='Unduhan uji dibuka di perangkat ini. Versi publik tidak berubah.'
   }
-  field('linkOnly').onchange=mode
-  async function request(apk) {
-    const token = getAdminToken()
-    if (!token) throw Error('Masuk kembali ke panel admin.')
-    const response = await fetch(getApiEndpoint('/api/admin/karirtrack'), {
-      method: apk ? 'PUT' : 'GET', cache:'no-store',
-      headers: {Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body: apk ? JSON.stringify({apk}) : undefined
+  form.onsubmit=async event=>{
+    event.preventDefault()
+    if(busy||publish.disabled||!selected)return
+    if(!confirm('Release KarirTrack '+selected.version+' (kode '+selected.code+') ke website dan semua pengguna?'))return
+    busy=true;publish.disabled=picker.disabled=reload.disabled=true
+    try{
+      const result=await request('',{release:{url:selected.url,sha:selected.sha,previous:current.version_code,previousUrl:current.download_url,notes:q('#kt-notes').value,important:q('#kt-important').checked}})
+      if(result.config.apk.download_url!==selected.url)throw Error('Periksa kembali versi aktif.')
+      active(result.config.apk)
+      status.textContent='Release berhasil. Website dan aplikasi memakai rilis ini.'
+    }catch(e){status.textContent=e.message+' Muat ulang daftar sebelum mencoba lagi.'}
+    finally{busy=false;picker.disabled=reload.disabled=false}
+  }
+  const sections=[['Rilis KarirTrack',form],['Promo KarirTrack',section.querySelector('#kt-promos')],['DayWorkspace',section.querySelector('#dw-form')],['Identitas & statistik',legacy]].filter(x=>x[1])
+  function switchTab(index){
+    sections.forEach(([,panel],i)=>{
+      panel.hidden=i!==index
+      if(panel===legacy)panel.style.display=panel.hidden?'none':'block'
+      tabs.children[i].setAttribute('aria-pressed',String(!panel.hidden))
     })
-    if (!response.ok) throw Error('Periksa sesi admin dan koneksi, lalu cek versi aktif.')
-    const data = await response.json()
-    if (!data.success || !Number.isSafeInteger(Number(data.config?.apk?.version_code))) {
-      throw Error('Periksa kembali konfigurasi rilis di Kitakerja.')
-    }
-    return data.config.apk
+    if(sections[index][1]===legacy)window.loadKarirTrackAdmin?.()
+    if(index===0&&!current)load()
+    if(index===1||index===2)originalLoad?.()
   }
-  function show(apk) {
-    current = apk
-    const next=Math.max(24,Number(apk.version_code))+1
-    field('code').placeholder='Saran untuk build baru: '+next
-    status.textContent = 'Konfigurasi aktif v'+apk.version_name+' (kode '+apk.version_code+'). Untuk pembaruan gunakan minimal kode '+next+'.'
-    publish.disabled = false
-  }
-  async function run(save) {
-    if (group.disabled) return
-    group.disabled = true
-    status.textContent = 'Memeriksa rilis…'
-    try {
-      const latest = await request()
-      if (!save) return show(latest)
-      if (!current || JSON.stringify(current) !== JSON.stringify(latest)) {
-        show(latest)
-        throw Error('Rilis sudah berubah. Periksa versi aktif dan cek ulang isian.')
-      }
-      const url = new URL(field('url').value.trim())
-      if (url.protocol !== 'https:' || url.username || url.password ||
-          !/\.apk$/i.test(url.pathname) || url.href === latest.download_url) {
-        throw Error('Gunakan link HTTPS langsung ke file .apk baru dengan nama unik.')
-      }
-      const only=field('linkOnly').checked
-      const version = only?latest.version_name:field('version').value.trim()
-      const code = Number(only?latest.version_code:field('code').value)
-      if (!version || !Number.isSafeInteger(code) || code < 1 || code>2100000000) {
-        throw Error('Isi nama versi dan kode bilangan bulat positif sesuai APK.')
-      }
-      const warning=code<=Math.max(24,Number(latest.version_code))?'Kode sama atau lebih rendah. Notifikasi baru tidak dijamin dan APK yang lebih lama bisa gagal dipasang. ':''
-      if (!confirm(only?'Ganti link ke '+url.hostname+' tanpa mengumumkan versi baru?':warning+'Terbitkan KarirTrack v'+version+' (kode '+code+') dari '+url.hostname+' untuk semua pengguna?')) {
-        show(latest)
-        return
-      }
-      const result = await request(only?{...latest,download_url:url.href}:{
-        version_name:version,version_code:code,download_url:url.href,
-        force_apk_install:true,force_update:field('important').checked,
-        ota_url:latest.ota_url || '',ota_version:version+'-'+code,
-        release_notes:field('notes').value.trim()
-      })
-      if (Number(result.version_code)!==code || result.version_name!==version ||
-          (!only && !result.force_apk_install) || result.download_url!==url.href) {
-        throw Error('Hasil simpan berbeda. Cek rilis di Kitakerja sebelum melanjutkan.')
-      }
-      form.reset()
-      clearChoice()
-      choices.hidden=true
-      mode()
-      show(result)
-      status.textContent = (only?'Link tersimpan tanpa mengubah versi. ':'Rilis tersimpan. ')+status.textContent
-    } catch (error) {
-      status.textContent = error.message
-      publish.disabled = true
-    } finally {
-      group.disabled = false
-    }
-  }
-  form.querySelector('#dw-check-release').onclick = () => run(false)
-  form.querySelector('#dw-upload').onclick = async () => {
-    const file=field('binary').files[0]
-    if(!file || !/\.apk$/i.test(file.name)) {
-      status.textContent='Pilih file .apk terlebih dahulu.'
-      return
-    }
-    group.disabled=true
-    clearChoice()
-    field('url').value=''
-    try {
-      const token=getAdminToken()
-      if(!token)throw Error('Masuk kembali ke Kitakerja.')
-      const body=new FormData()
-      body.append('file',file)
-      status.textContent='Mengunggah APK…'
-      const response=await fetch(getApiEndpoint('/api/admin/karirtrack/upload-apk'),{
-        method:'POST',headers:{Authorization:'Bearer '+token},body
-      })
-      const result=await response.json()
-      if(!response.ok || !result.success || !result.full_url)throw Error('Unggah gagal. Periksa file dan sesi admin.')
-      field('url').value=result.full_url
-      status.textContent='File diunggah. Periksa versi aktif dan isi versi APK sebelum menerbitkan.'
-    }catch(error){status.textContent=error.message}
-    finally{group.disabled=false}
-  }
-  form.onsubmit = event => { event.preventDefault(); run(true) }
+  sections.forEach(([name,panel],index)=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>switchTab(index)
+    button.setAttribute('aria-pressed',String(index===0))
+    tabs.append(button)
+    shell.append(panel)
+    panel.hidden=index!==0
+  })
+  window.loadDayWorkspace=()=>switchTab(0)
   const app=document.querySelector('#admin-dashboard-app')
   if(app){
     const openTab=()=>{
-      if(location.hash==='#dayworkspace' && app.style.display==='flex' && getAdminToken()){
-        document.querySelector('a[href="#dayworkspace"]')?.click()
-      }
+      if(['#dayworkspace','#karirtrack-app'].includes(location.hash)&&app.style.display==='flex'&&getAdminToken())document.querySelector('a[href="#dayworkspace"]')?.click()
     }
     new MutationObserver(openTab).observe(app,{attributes:true,attributeFilter:['style']})
     window.addEventListener('hashchange',openTab)

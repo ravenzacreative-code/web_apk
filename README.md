@@ -1,4 +1,4 @@
-﻿# KarirTrack by daysheet
+# KarirTrack by daysheet
 
 Halaman unduhan Android untuk Cloudflare Workers. Folder public berisi situs dan fungsi functions/api/release.js membaca konfigurasi publik Kitakerja. Tidak ada kunci admin di browser.
 
@@ -13,22 +13,15 @@ Gunakan Node.js 24 dan jalankan `npm.cmd start`. Buka http://127.0.0.1:4173. Int
 - Jalankan `npm.cmd test`, kemudian `git push origin main` dan `npx.cmd wrangler@4.175.0 deploy` dari akar repo dengan akun Cloudflare yang punya akses ke Worker. Deployment ini memakai Wrangler secara langsung. Push Git sendiri belum menjalankan deploy otomatis.
 - Uji /, /admin/ dan /api/release pada domain utama. Jika Cloudflare menampilkan 403, gunakan [Security Events](https://developers.cloudflare.com/waf/analytics/security-events/) di zona kitakerja.biz.id untuk memeriksa Ray ID dan hostname. Periksa aturan yang cocok sebelum mengubah pengaturan.
 
-## Satu sumber rilis
+## Rilis lewat DayWorkspace
 
-KarirTrack dalam dayworkspace/KarirTrack memakai [konfigurasi Kitakerja](https://kitakerja.biz.id/api/karirtrack/config). Tombol situs menuju [alamat unduhan tetap](https://kitakerja.biz.id/api/karirtrack/download) yang mengalihkan ke file aktif. Gunakan URL file APK langsung di panel supaya tidak membuat pengalihan berulang. Metadata disegarkan saat halaman dibuka, kembali aktif, atau tombol cek ulang ditekan.
+1. Naikkan versi dan kode di mobile/pubspec.yaml pada [branch Flutter](https://github.com/ravenzacreative-code/apk/tree/flutter/mobile). Push biasa menjalankan pengujian dan build. Untuk distribusi ikuti petunjuk signing di repo aplikasi.
+2. Panel mengambil 30 rilis GitHub terbaru, termasuk prarilis publik. Contoh tag v2.0.0-rc.1 dengan KarirTrack-Coba-2.0.0-vc29.apk dan KarirTrack-2.0.0-vc29.apk. Draf tidak terbaca. Pertahankan file aktif dan lindungi akun penerbit. Backend memeriksa URL, metadata SHA-256 dari GitHub dan kode versi. Verifikasi sertifikat APK di tahap signing.
+3. Login di [DayWorkspace](https://kitakerja.biz.id/admin#dayworkspace). Pilih kandidat dan tekan Coba pada perangkat Android. Tombol ini membuka unduhan paket terpisah tanpa mengubah konfigurasi. File prarilis di repo publik bisa diunduh siapa pun yang membuka GitHub.
+4. Sesudah pengujian, konfirmasi Release. Kode harus lebih tinggi. Situs membaca [konfigurasi](https://kitakerja.biz.id/api/karirtrack/config) dan [tombol unduh](https://kitakerja.biz.id/api/karirtrack/download) mengikuti file aktif. Periksa /api/release di situs dan unduh pada ponsel. Pemeriksaan berkala di Android memerlukan koneksi dan izin notifikasi.
+5. APK lama 1.5.9 kode 24 memakai sertifikat debug dan berbeda dari metadata OTA 1.5.10 kode 23. Uji ekspor dan impor JSON sebelum menghapus aplikasi lama karena sertifikat berubah. Lihat [Android signing](https://developer.android.com/studio/publish/app-signing).
 
-Formulir Rilis APK KarirTrack dipasang di modul admin DayWorkspace Mobile untuk Kitakerja. Tombol Terbitkan mengirim hanya bagian apk lewat sesi admin yang aktif. Publikasi APK tidak memerlukan deploy ulang situs. Workflow Android bawaan DayWorkspace membangun aplikasi DayWorkspace sendiri.
-
-1. Periksa versionCode tertinggi di semua kanal termasuk OTA. Naikkan versionCode APK di dayworkspace/KarirTrack/android/app/build.gradle. Samakan versi yang ditampilkan aplikasi. Build rilis dengan package id.daysheet.karirtrack.
-2. Uji `node check-apk.mjs "C:\lokasi\KarirTrack.apk" 24` dengan Android SDK Build Tools dan Java di Windows. Ganti 24 dengan kode tertinggi sebelumnya. Tanpa argumen, skrip mencari app-release.apk di folder KarirTrack dalam DayWorkspace sebelah. Pemeriksaan membaca manifest dan sertifikat secara lokal.
-3. Pada 24 Desember 2026 URL publik berisi APK 1.5.9 kode 24 bertanda tangan Android Debug, sementara konfigurasi OTA 1.5.10 kode 23. Pemeriksaan situs mengenali URL spesifik ini berdasarkan hasil aapt, sehingga selalu gunakan nama file baru. Untuk URL baru situs menampilkan versi konfigurasi dan tidak mengasumsikan isi APK. Periksa juga versi OTA yang aktif sebelum menaikkan kode.
-4. Saat beralih dari debug ke release, uji migrasi lebih dulu. Android umumnya menolak instalasi di atas aplikasi dengan sertifikat berbeda. Sediakan panduan ekspor JSON, verifikasi cadangan dan uji impor sebelum pengguna menghapus instalasi lama. [Dokumentasi Android](https://developer.android.com/studio/publish/app-signing).
-5. Login di [DayWorkspace](https://kitakerja.biz.id/admin#dayworkspace). Di bagian Rilis APK KarirTrack pilih Periksa versi aktif. Unggah APK atau tempel link langsung, isi nama versi, kode, dan catatan, lalu pilih Terbitkan APK KarirTrack. Formulir menerbitkan pembaruan APK native. Situs unduhan mengalihkan /admin ke DayWorkspace.
-6. Cek versi pada halaman unduhan dan uji unduh di ponsel. Uji banner di versi lebih lama saat online, lalu cek bahwa banner hilang setelah pembaruan. Layanan latar belakang bergantung pada pengaturan Android dan izin notifikasi. Tidak ada layanan push instan yang ditambahkan.
-
-## Panel DayWorkspace
-
-Di [admin Kitakerja](https://kitakerja.biz.id/admin#dayworkspace) pilih Rilis APK KarirTrack. Ganti link saja mempertahankan nama versi, kode dan mode pembaruan. Untuk rilis baru, masukkan nama versi sampai 24 karakter dan kode positif sesuai manifest. Kode yang sama atau lebih rendah memunculkan konfirmasi. Notifikasi Android memerlukan kode lebih tinggi dari versi efektif di perangkat dan kode yang pernah diberitahukan.
+## Promo
 
 Promo KarirTrack dan Promo DayWorkspace disimpan secara terpisah. Pilih beberapa JPG, PNG atau WebP sekaligus. Maksimal 10 MB per gambar dan 20 promo per aplikasi. Setiap gambar menjadi satu promo dengan judul, pesan dan jadwal opsional dalam WIB. Simpan pada bagian aplikasi tujuan. KarirTrack menerima daftar promo aktif. DayWorkspace menyediakan daftar dan satu pilihan bergilir tiap menit untuk klien lama.
 
@@ -36,15 +29,9 @@ File diunggah ke /api/upload menggunakan sesi admin. Pada konfigurasi sekarang p
 
 ## Pemeliharaan integrasi
 
-Sumber formulir dan modul backend ada di integration/. Jalankan node integration/test-config.mjs, node integration/test-form.mjs dan node integration/test-promos.mjs. Uji browser menggunakan API simulasi. Untuk memasang pada modul DayWorkspace yang sudah ada, tinjau perbedaan dahulu. Perintah berikut mengganti dayworkspace-admin.js dan dayworkspace.mjs di lokasi tujuan.
+Sumber formulir dan modul backend ada di integration/. Jalankan node integration/test-config.mjs, node integration/test-form.mjs dan node integration/test-promos.mjs. Uji browser menggunakan API simulasi. Untuk memasang pada modul DayWorkspace yang sudah ada, tinjau perbedaan dahulu. Installer mengganti modul DayWorkspace dan menyesuaikan halaman, skrip admin serta backend portal bila tersedia.
 
     node integration/install.mjs ../dayworkspace/kitakerja --replace-reviewed
     node integration/install.mjs C:/xampp/htdocs/job_portal --replace-reviewed
 
 Saat skrip admin berubah, perbarui juga versi query di installer. Uji versi pratinjau lalu deploy Worker web-pencaker dari portal Kitakerja. Perubahan panel tidak memerlukan deploy ulang karirtrack-web-apk.
-
-## Mengambil APK langsung dari GitHub
-
-Di DayWorkspace pilih Ambil APK dari GitHub, lalu pilih satu file dari rilis stabil repo publik ravenzacreative-code/apk. Panel mengambil daftar 100 rilis terbaru melalui GitHub API tanpa mengirim token Kitakerja. Draf, prarilis, dan nama file debug atau unsigned diabaikan. Nama KarirTrack-1.5.13-vc27.apk mengisi versi 1.5.13 dan kode 27. Untuk format lain, periksa versi dan isi kode dari manifest sebelum menyimpan.
-
-Klik Unduh untuk diuji di HP bila perlu. Periksa catatan dan klik Terbitkan APK KarirTrack. Link versi spesifik tersimpan di konfigurasi Kitakerja. APK tetap di GitHub. Pertahankan repo dan file rilis dalam keadaan publik selama URL masih aktif. Merilis file ke GitHub saja tidak mengganti versi yang diterima pengguna.
